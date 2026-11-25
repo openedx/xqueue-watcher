@@ -28,7 +28,24 @@ development environments.
 ## Prerequisites
 
 - Python 3.10 or newer (for bare-metal installs)
-- A running [XQueue](https://github.com/openedx/xqueue) service
+- An Open edX LMS that serves the XQueue API at `/xqueue/`, and an LMS account in the
+  `xqueue` group for the watcher to log in as.  The standalone XQueue service is
+  deprecated and its repository is archived.
+  - On Willow or newer, follow
+    [Enable External Grading](https://docs.openedx.org/en/latest/site_ops/how-tos/enable_xqueue.html).
+  - Verawood also serves the API but needs the extra steps in
+    [Migrate from the XQueue Service](https://docs.openedx.org/en/latest/site_ops/how-tos/migrate_from_xqueue.html):
+    the `send_to_submission_course.enable` course flag has to be on for submissions to
+    reach the LMS queue, and only the `grader` key of `<grader_payload>` reaches the
+    grader, so options such as `hide_output` have no effect.
+- The LMS allows one session per user by default (`PREVENT_CONCURRENT_LOGINS`), and each
+  watcher connection logs in on its own, so connections sharing an account log each
+  other out.  On Willow or newer, add the `xqueue` group to `SINGLE_LOGIN_EXEMPT_GROUPS`
+  (or the account to `SINGLE_LOGIN_EXEMPT_USERNAMES`) in the LMS settings.  Verawood
+  has no such exemption.  All of a queue's `CONNECTIONS` threads use the same account,
+  so on Verawood set `CONNECTIONS` to 1 and run a single replica.  For more
+  parallelism, add more queue entries that poll the same queue through
+  `NAME_OVERRIDE`, each with its own `SERVER_REF` and LMS account.
 - Docker or a Kubernetes cluster (required when using `ContainerGrader`)
 
 
@@ -66,7 +83,7 @@ the watcher independently:
 config/
 ├── xqwatcher.json          # optional: override manager defaults
 ├── logging.json            # optional: Python logging dictConfig
-├── xqueue_servers.json     # named XQueue server references (keep out of VCS)
+├── xqueue_servers.json     # named LMS server references (keep out of VCS)
 └── conf.d/
     ├── my-course.json      # one file per queue (or group of queues)
     └── another-course.json
@@ -106,10 +123,10 @@ All keys are optional; missing keys fall back to the defaults shown below.
 |-----|---------|-------------|
 | `HTTP_BASIC_AUTH` | `null` | `[username, password]` for HTTP Basic Auth on all outbound requests. |
 | `POLL_TIME` | `10` | Seconds between liveness checks of watcher threads. |
-| `REQUESTS_TIMEOUT` | `1` | Timeout (seconds) for outbound HTTP requests to XQueue. |
+| `REQUESTS_TIMEOUT` | `1` | Timeout (seconds) for outbound HTTP requests to the XQueue API. |
 | `POLL_INTERVAL` | `1` | Seconds between queue-poll attempts per watcher thread. |
 | `LOGIN_POLL_INTERVAL` | `5` | Seconds between login-retry attempts when authentication fails. |
-| `FOLLOW_CLIENT_REDIRECTS` | `false` | Follow HTTP redirects on XQueue requests. |
+| `FOLLOW_CLIENT_REDIRECTS` | `false` | Follow HTTP redirects on XQueue API requests. |
 
 
 ### logging.json
@@ -151,19 +168,19 @@ the log level with the `XQWATCHER_LOG_LEVEL` environment variable.
 
 ### xqueue_servers.json
 
-Defines named XQueue server connections so that credentials are kept in one place and
+Defines named LMS connections so that credentials are kept in one place and
 out of the per-queue conf.d files.  This file should **never be committed to version
 control**; in Kubernetes it is injected as a Secret.
 
 ```json
 {
     "default": {
-        "SERVER": "http://xqueue-svc:18040",
-        "AUTH": ["lms_user", "s3cr3t"]
+        "SERVER": "https://lms.example.com",
+        "AUTH": ["xqueue_watcher", "s3cr3t"]
     },
     "staging": {
-        "SERVER": "http://xqueue-staging:18040",
-        "AUTH": ["lms_user", "staging_pass"]
+        "SERVER": "https://lms.staging.example.com",
+        "AUTH": ["xqueue_watcher", "staging_pass"]
     }
 }
 ```
@@ -205,8 +222,8 @@ environments):
 ```json
 {
     "course-101-grading": {
-        "SERVER": "http://xqueue-svc:18040",
-        "AUTH": ["lms_user", "s3cr3t"],
+        "SERVER": "https://lms.example.com",
+        "AUTH": ["xqueue_watcher", "s3cr3t"],
         "CONNECTIONS": 1,
         "HANDLERS": [...]
     }
@@ -220,10 +237,10 @@ environments):
 
 | Key | Required | Description |
 |-----|----------|-------------|
-| `SERVER` | One of `SERVER` or `SERVER_REF` | XQueue server URL, e.g. `http://xqueue:18040`. |
-| `AUTH` | With `SERVER` | `[username, password]` for the XQueue Django user. |
+| `SERVER` | One of `SERVER` or `SERVER_REF` | LMS root URL, e.g. `https://lms.example.com`, with no `/xqueue` suffix and no trailing slash. |
+| `AUTH` | With `SERVER` | `[username, password]` for an LMS user in the `xqueue` group. |
 | `SERVER_REF` | One of `SERVER` or `SERVER_REF` | Name of a server from `xqueue_servers.json`. |
-| `CONNECTIONS` | No (default: 1) | Number of polling threads to spawn for this queue. |
+| `CONNECTIONS` | No (default: 1) | Number of polling threads to spawn for this queue.  Each one logs in separately; see [Prerequisites](#prerequisites). |
 | `HANDLERS` | Yes | List of handler objects (see below). |
 | `NAME_OVERRIDE` | No | Poll a different queue name than the config key. |
 
@@ -340,8 +357,8 @@ deploy/kubernetes/
 
 **Quickstart:**
 
-1. Copy `deploy/kubernetes/secret.yaml.template` to `secret.yaml`, fill in your XQueue
-   credentials, and apply it:
+1. Copy `deploy/kubernetes/secret.yaml.template` to `secret.yaml`, fill in your LMS
+   grader account credentials, and apply it:
 
    ```bash
    cp deploy/kubernetes/secret.yaml.template deploy/kubernetes/secret.yaml
@@ -405,7 +422,7 @@ the correct image exactly once.
 
 ## Security considerations
 
-- **Never commit `xqueue_servers.json`** to version control. It contains XQueue
+- **Never commit `xqueue_servers.json`** to version control. It contains LMS
   credentials.  Use a Kubernetes Secret or an equivalent secrets-management system.
 - **Use `SERVER_REF`** in conf.d queue files rather than inline `SERVER`/`AUTH` so
   queue configs are safe to commit.
@@ -427,7 +444,7 @@ The following instruments are recorded:
 | Instrument | Type | Description |
 |------------|------|-------------|
 | `xqwatcher.process_item` | Counter | Submissions received for grading. |
-| `xqwatcher.replies` | Counter | Successful replies sent back to XQueue. |
+| `xqwatcher.replies` | Counter | Successful replies sent back to the LMS. |
 | `xqwatcher.grader_payload_errors` | Counter | Submissions with unparseable grader payloads. |
 | `xqwatcher.grading_time` | Histogram | Wall-clock grading time in seconds. |
 

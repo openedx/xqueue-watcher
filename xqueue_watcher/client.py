@@ -240,7 +240,7 @@ class XQueueClient:
         Run forever, processing items from the queue
         """
         if not self._login():
-            log.error("Could not log in to Xqueue %s. Retrying every 5 seconds..." % self.queue_name)
+            log.error("Could not log in to the LMS for queue %s. Retrying every 5 seconds..." % self.queue_name)
             num_tries = 1
             while self.running:
                 num_tries += 1

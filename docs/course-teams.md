@@ -30,7 +30,7 @@ how to test them locally — **without a running Open edX instance or XQueue ser
 
 When a student submits code for a programming exercise, the following happens:
 
-1. The Open edX LMS sends the submission to XQueue.
+1. The Open edX LMS puts the submission on its grading queue.
 2. xqueue-watcher picks it up, extracts `grader_payload` from the submission, and
    resolves it to a `grader.py` file on the server.
 3. The grader runs the **staff answer** (`answer.py`) and the **student submission**

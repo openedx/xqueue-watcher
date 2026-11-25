@@ -1,5 +1,5 @@
 # Deny all egress from grading Job pods.
-# xqueue-watcher pods themselves still need egress to reach the xqueue server.
+# xqueue-watcher pods themselves still need egress to reach the LMS.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

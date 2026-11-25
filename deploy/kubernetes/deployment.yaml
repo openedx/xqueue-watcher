@@ -7,8 +7,11 @@ metadata:
     app.kubernetes.io/name: xqueue-watcher
     app.kubernetes.io/component: watcher
 spec:
-  # Scale horizontally by increasing replicas. Each replica polls xqueue
-  # independently — no coordination is required between replicas.
+  # Scale horizontally by increasing replicas. Each replica polls the LMS
+  # independently. Every connection in every replica logs in separately with
+  # the same account, so the LMS has to exempt that account from its one
+  # session per user limit; on Verawood, which can't, run one replica with
+  # CONNECTIONS set to 1. See docs/operators.md#prerequisites.
   replicas: 2
   selector:
     matchLabels:

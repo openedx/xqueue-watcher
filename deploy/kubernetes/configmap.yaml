@@ -44,7 +44,7 @@ data:
   example-queue.json.sample: |
     {
       "my-course-queue": {
-        "SERVER": "http://xqueue:18040",
+        "SERVER": "https://lms.example.com",
         "CONNECTIONS": 2,
         "AUTH": ["xqueue_user", "xqueue_pass"],
         "HANDLERS": [
@@ -82,7 +82,7 @@ data:
   example-queue.json: |
     {
       "my-course-queue": {
-        "SERVER": "http://xqueue:18040",
+        "SERVER": "https://lms.example.com",
         "CONNECTIONS": 2,
         "AUTH": ["xqueue_user", "xqueue_pass"],
         "HANDLERS": [

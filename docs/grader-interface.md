@@ -43,7 +43,7 @@ There are two distinct "grader" concepts in xqueue-watcher; it is important not 
 confuse them:
 
 ```
-XQueue → xqueue_watcher.grader.Grader       (watcher-side: receives submissions)
+LMS    → xqueue_watcher.grader.Grader       (watcher-side: receives submissions)
               │
               └── grade() calls ──►  grading backend
                                          │
@@ -53,7 +53,7 @@ XQueue → xqueue_watcher.grader.Grader       (watcher-side: receives submission
 ```
 
 1. **Watcher-side grader** (`xqueue_watcher.grader.Grader` and its subclasses):
-   Receives a raw submission from XQueue, extracts the student code and grader path,
+   Receives a raw submission from the LMS, extracts the student code and grader path,
    invokes the grading backend, and formats the result as HTML to send back.
 
 2. **Course-side grader** (`grader_support.gradelib.Grader` and `grader.py`):
@@ -143,7 +143,7 @@ When `errors` is non-empty the overall result is marked `ERROR` regardless of
 
 ### Submission payload format
 
-xqueue-watcher receives submissions from XQueue in this structure:
+xqueue-watcher receives submissions from the LMS in this structure:
 
 ```json
 {

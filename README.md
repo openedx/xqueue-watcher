@@ -1,7 +1,7 @@
 xqueue_watcher
 ==========
 
-This is an implementation of a polling [XQueue](https://github.com/openedx/xqueue) client and grader.
+This is an implementation of a polling client and grader for the XQueue API, which the Open edX LMS serves at `/xqueue/`.
 
 ## Documentation
 
@@ -15,7 +15,7 @@ Overview
 ========
 
 There are several components in a working XQueue Watcher service:
-- **XQueue Watcher**: it polls an xqueue service continually for new submissions and grades them.
+- **XQueue Watcher**: it polls the LMS continually for new submissions and grades them.
 - **Submissions Handler**: when the watcher finds any new submission, it will be passed to the handler for grading. It is a generic handler that can be configured to work with different submissions through individual submission graders.
 - **Individual Submission Grader**: each exercise or homework may specify its own "grader". This should map to a file on the server that usually specifies test cases or additional processing for the student submission.
 
@@ -55,10 +55,10 @@ Now you're ready to run it.
 python -m xqueue_watcher -d [path to the config directory, eg ../config]
 ```
 
-Named XQueue server references
-------------------------------
+Named LMS server references
+---------------------------
 
-XQueue server connection details (URL and credentials) can be defined once in
+LMS connection details (URL and credentials) can be defined once in
 `xqueue_servers.json` and referenced by name from queue configs. This keeps
 secrets out of course configuration files.
 
@@ -66,7 +66,7 @@ secrets out of course configuration files.
 ```json
 {
     "default": {
-        "SERVER": "http://127.0.0.1:18040",
+        "SERVER": "https://lms.example.com",
         "AUTH": ["uname", "pwd"]
     }
 }
@@ -110,8 +110,8 @@ stringData:
   xqueue_servers.json: |
     {
       "default": {
-        "SERVER": "http://xqueue-svc:18040",
-        "AUTH": ["lms", "s3cr3t"]
+        "SERVER": "https://lms.example.com",
+        "AUTH": ["xqueue_watcher", "s3cr3t"]
       }
     }
 ```
@@ -132,7 +132,7 @@ The course configuration JSON file in `conf.d` should have the following structu
 ```json
     {
         "test-123": {
-            "SERVER": "http://127.0.0.1:18040",
+            "SERVER": "https://lms.example.com",
             "CONNECTIONS": 1,
             "AUTH": ["uname", "pwd"],
             "HANDLERS": [
@@ -148,10 +148,10 @@ The course configuration JSON file in `conf.d` should have the following structu
 ```
 
 * `test-123`: the name of the queue
-* `SERVER`: XQueue server address (omit when using `SERVER_REF`)
-* `AUTH`: List containing [username, password] of XQueue Django user (omit when using `SERVER_REF`)
+* `SERVER`: LMS root URL, with no `/xqueue` suffix and no trailing slash (omit when using `SERVER_REF`)
+* `AUTH`: List containing [username, password] of an LMS user in the `xqueue` group (omit when using `SERVER_REF`)
 * `SERVER_REF`: name of a server defined in `xqueue_servers.json` (alternative to `SERVER`/`AUTH`)
-* `CONNECTIONS`: how many threads to spawn to watch the queue
+* `CONNECTIONS`: how many threads to spawn to watch the queue.  Each thread logs in separately, see the [Operator Guide](docs/operators.md#prerequisites) for what that needs on the LMS
 * `HANDLERS`: list of callables that will be called for each queue submission
    * `HANDLER`: callable name, see below for Submissions Handler
    * `KWARGS`: optional keyword arguments to apply during instantiation
@@ -163,18 +163,17 @@ Submissions Handler
 ===================
 
 When `xqueue_watcher` detects any new submission, it will be passed to the submission handler for grading. It will instantiate a new handler based on the name configured above, with submission information retrieved
-from XQueue. Base graders are defined in `xqueue_watcher`: Grader and JailedGrader (for Python, using CodeJail). If you don't use JailedGrader, you'd have to implement your own Grader by subclassing `xqueue_watcher.grader.Grader`
+from the LMS. Base graders are defined in `xqueue_watcher`: Grader and JailedGrader (for Python, using CodeJail). If you don't use JailedGrader, you'd have to implement your own Grader by subclassing `xqueue_watcher.grader.Grader`
 
-The payload received from XQueue will be a JSON object that usually looks like the JSON below. Note that "grader" is a required field in the "grader_payload" and must be configured accordingly in Studio.
+The payload received from the LMS will be a JSON object that usually looks like the JSON below. Note that "grader" is a required field in the "grader_payload" and must be configured accordingly in Studio.
 
 ```json
 {
     "student_info": {
-        "random_seed": 1,
         "submission_time": "20210109222647",
         "anonymous_student_id": "6d07814a4ece5cdda54af1558a6dfec0"
     },
-    "grader_payload": "\n        {\"grader\": \"relative/path/to/grader.py\"}\n      ",
+    "grader_payload": "{\"grader\": \"relative/path/to/grader.py\"}",
     "student_response": "print \"hello\"\r\n      "
 }
 ```

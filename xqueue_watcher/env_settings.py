@@ -42,9 +42,9 @@ XQWATCHER_SUBMISSION_SIZE_LIMIT
     is launched.  Prevents etcd object-size overflows and resource-exhaustion
     attacks via very large environment variables.
 
-Named XQueue server references (Kubernetes)
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-XQueue server connection details — URL and credentials — are kept in
+Named LMS server references (Kubernetes)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+LMS connection details — URL and credentials — are kept in
 ``xqueue_servers.json`` in the config root.  In Kubernetes this file is
 the preferred mechanism for injecting secrets: create a Kubernetes Secret
 whose keys are ``xqueue_servers.json`` and mount it as a volume into the
@@ -62,8 +62,8 @@ Example Kubernetes Secret (``stringData`` form)::
       xqueue_servers.json: |
         {
           "default": {
-            "SERVER": "http://xqueue-svc:18040",
-            "AUTH": ["lms", "s3cr3t"]
+            "SERVER": "https://lms.example.com",
+            "AUTH": ["xqueue_watcher", "s3cr3t"]
           }
         }
 

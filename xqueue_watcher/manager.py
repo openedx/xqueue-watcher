@@ -22,7 +22,7 @@ from .env_settings import configure_logging
 
 class Manager:
     """
-    Manages polling connections to XQueue.
+    Manages polling connections to the LMS's XQueue API.
     """
     def __init__(self):
         self.clients = []
