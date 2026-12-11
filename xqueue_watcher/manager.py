@@ -59,7 +59,7 @@ class Manager:
             xqueue_server = server_config['SERVER']
             xqueue_auth = server_config['AUTH']
         else:
-            xqueue_server = watcher_config.get('SERVER', 'http://localhost:18040')
+            xqueue_server = watcher_config.get('SERVER', 'http://localhost:18000')
             xqueue_auth = watcher_config.get('AUTH', (None, None))
 
         klass = getattr(client, watcher_config.get('CLASS', 'XQueueClientThread'))
