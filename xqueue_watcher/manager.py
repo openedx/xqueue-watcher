@@ -22,7 +22,7 @@ from .env_settings import configure_logging
 
 class Manager:
     """
-    Manages polling connections to XQueue.
+    Manages polling connections to the LMS's XQueue API.
     """
     def __init__(self):
         self.clients = []
@@ -59,7 +59,7 @@ class Manager:
             xqueue_server = server_config['SERVER']
             xqueue_auth = server_config['AUTH']
         else:
-            xqueue_server = watcher_config.get('SERVER', 'http://localhost:18040')
+            xqueue_server = watcher_config.get('SERVER', 'http://localhost:18000')
             xqueue_auth = watcher_config.get('AUTH', (None, None))
 
         klass = getattr(client, watcher_config.get('CLASS', 'XQueueClientThread'))

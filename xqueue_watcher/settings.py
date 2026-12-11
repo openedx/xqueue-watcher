@@ -23,7 +23,7 @@ def get_manager_config_values(app_config_path):
 
 def get_xqueue_servers(servers_config_path):
     """
-    Load named XQueue server definitions from xqueue_servers.json.
+    Load named LMS server definitions from xqueue_servers.json.
 
     Returns a dict mapping server names to their connection config dicts,
     each containing 'SERVER' (URL string) and 'AUTH' ([username, password]).

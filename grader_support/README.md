@@ -66,9 +66,9 @@ USER grader
 ```json
 {
   "my-course-queue": {
-    "SERVER": "http://xqueue:18040",
+    "SERVER": "https://lms.example.com",
     "CONNECTIONS": 2,
-    "AUTH": ["lms", "lms"],
+    "AUTH": ["xqueue_watcher", "s3cr3t"],
     "HANDLERS": [
       {
         "HANDLER": "xqueue_watcher.containergrader.ContainerGrader",

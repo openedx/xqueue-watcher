@@ -23,7 +23,7 @@ if not _VERIFY_TLS:
 class XQueueClient:
     def __init__(self,
                  queue_name,
-                 xqueue_server='http://localhost:18040',
+                 xqueue_server='http://localhost:18000',
                  xqueue_auth=('user', 'pass'),
                  http_basic_auth=MANAGER_CONFIG_DEFAULTS['HTTP_BASIC_AUTH'],
                  requests_timeout=MANAGER_CONFIG_DEFAULTS['REQUESTS_TIMEOUT'],
@@ -240,7 +240,7 @@ class XQueueClient:
         Run forever, processing items from the queue
         """
         if not self._login():
-            log.error("Could not log in to Xqueue %s. Retrying every 5 seconds..." % self.queue_name)
+            log.error("Could not log in to the LMS for queue %s. Retrying every 5 seconds..." % self.queue_name)
             num_tries = 1
             while self.running:
                 num_tries += 1
